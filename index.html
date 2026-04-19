@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>人格/经验卷/纺锤/箱子 比率同步器</title>
+    <style>
+        :root {
+            --bg-color: #121214;
+            --card-bg: #1a1a1e;
+            --text-color: #e2e2e7;
+            --accent-color: #00ffcc;
+            --border-color: #2a2a32;
+            --gold-color: #ffd700;
+            --highlight-color: #ff3e00;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: "黑体", "SimHei", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            width: 680px;
+            padding: 30px;
+            position: relative;
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 20px;
+            margin-bottom: 25px;
+        }
+
+        .title {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent-color);
+            letter-spacing: 2px;
+            margin: 0;
+        }
+
+        .help-icon {
+            margin-left: 10px;
+            width: 22px;
+            height: 22px;
+            background-color: #333;
+            color: var(--gold-color);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 14px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .tooltip {
+            visibility: hidden;
+            width: 320px;
+            background-color: #2c2c34;
+            color: #fff;
+            text-align: left;
+            border-radius: 6px;
+            padding: 12px 15px;
+            position: absolute;
+            z-index: 10;
+            bottom: 125%;
+            left: 50%;
+            transform: translateX(-50%);
+            opacity: 0;
+            transition: opacity 0.3s;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            border: 1px solid #444;
+            font-size: 13px;
+        }
+
+        .help-icon:hover .tooltip {
+            visibility: visible;
+            opacity: 1;
+        }
+
+        .main-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .left-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .dynamic-title {
+            font-size: 16px;
+            margin-bottom: 20px;
+            color: #8a8a93;
+            line-height: 1.5;
+            min-height: 48px;
+        }
+
+        .dynamic-title b {
+            color: var(--accent-color);
+            margin: 0 4px;
+            font-size: 18px;
+        }
+
+        .dynamic-title .val-highlight {
+            color: var(--gold-color);
+        }
+
+        select, input {
+            width: 100%;
+            padding: 14px;
+            background-color: #252529;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: #fff;
+            font-size: 16px;
+            box-sizing: border-box;
+            outline: none;
+            margin-bottom: 15px;
+            font-family: inherit;
+        }
+
+        select:focus, input:focus {
+            border-color: var(--accent-color);
+        }
+
+        .right-panel {
+            background-color: #212124;
+            padding: 20px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .output-header {
+            font-size: 14px;
+            color: #8a8a93;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .result-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #2a2a32;
+        }
+
+        .result-item:last-child {
+            border-bottom: none;
+        }
+
+        .res-label { color: #aaa; }
+        .res-value { color: var(--gold-color); font-size: 20px; font-weight: bold; }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 12px;
+            color: #444;
+            border-top: 1px solid #222;
+            padding-top: 15px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <div class="header">
+            <h1 class="title">人格/经验卷/纺锤/箱子 比率同步器</h1>
+            <div class="help-icon">?
+                <div class="tooltip">
+                    60铜卷 = 15银卷 = 3黄卷 = 1蓝卷<br>
+                    1个箱子 ≈ 2个碎片 | 四破额外需50碎片<br>
+                    此程序仅计算蓝卷与四破60级需求（不计算黄卷/三破）
+                </div>
+            </div>
+        </div>
+
+        <div class="main-layout">
+            <div class="left-panel">
+                <div class="dynamic-title" id="dynamicLabel">
+                    当你拥有 <b class="val-highlight" id="showNum">0</b> 个 <b id="showRes">人格</b> 时：
+                </div>
+
+                <!-- ✅ 去掉 onchange -->
+                <select id="resourceType">
+                    <option value="character">人格</option>
+                    <option value="exp">蓝经验卷</option>
+                    <option value="thread">纺锤</option>
+                    <option value="box">箱子</option>
+                </select>
+
+                <!-- ✅ 改成 text -->
+                <input type="text" id="inputValue" placeholder="在此输入拥有数量..." inputmode="numeric">
+            </div>
+
+            <div class="right-panel">
+                <div class="output-header">你有以下数量是资源同步的</div>
+
+                <div class="result-item">
+                    <span class="res-label">人格</span>
+                    <span class="res-value" id="out-character">0.0</span>
+                </div>
+                <div class="result-item">
+                    <span class="res-label">蓝经验卷</span>
+                    <span class="res-value" id="out-exp">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="res-label">纺锤</span>
+                    <span class="res-value" id="out-thread">0</span>
+                </div>
+                <div class="result-item">
+                    <span class="res-label">箱子</span>
+                    <span class="res-value" id="out-box">0</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            代码支持: Gemini 3
+        </div>
+    </div>
+
+    <script>
+        const RATIOS = { character: 1.0, exp: 84.0, thread: 220.0, box: 200.0 };
+        const NAMES = { character: "人格", exp: "蓝经验卷", thread: "纺锤", box: "箱子" };
+
+        // ✅ 新增：稳定事件绑定
+        document.getElementById('resourceType').addEventListener('change', calculate);
+        document.getElementById('inputValue').addEventListener('input', calculate);
+
+        function calculate() {
+            const type = document.getElementById('resourceType').value;
+            const rawValue = document.getElementById('inputValue').value;
+            const value = parseFloat(rawValue);
+
+            document.getElementById('showRes').innerText = NAMES[type];
+            document.getElementById('showNum').innerText = rawValue || "0";
+
+            if (isNaN(value) || value < 0) {
+                resetResults();
+                return;
+            }
+
+            const baseInChar = value / RATIOS[type];
+
+            document.getElementById('out-character').innerText = (Math.floor(baseInChar * 10) / 10).toFixed(1);
+            document.getElementById('out-exp').innerText = Math.floor(baseInChar * RATIOS.exp);
+            document.getElementById('out-thread').innerText = Math.floor(baseInChar * RATIOS.thread);
+            document.getElementById('out-box').innerText = Math.floor(baseInChar * RATIOS.box);
+        }
+
+        function resetResults() {
+            document.getElementById('out-character').innerText = "0.0";
+            document.getElementById('out-exp').innerText = "0";
+            document.getElementById('out-thread').innerText = "0";
+            document.getElementById('out-box').innerText = "0";
+        }
+    </script>
+</body>
+</html>
